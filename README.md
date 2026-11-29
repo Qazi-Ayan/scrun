@@ -36,6 +36,4 @@ scrun -s SERIAL            # choose a device
 ```
 
 ## License
-For the GitHub **About** sidebar (click the gear icon next to "About" on the repo page):
-* **Description:** Launch Android apps on a scrcpy virtual display from a searchable CLI menu.
-* **Topics:** `scrcpy`, `android`, `adb`, `bash`, `cli`, `fzf`
+MIT
