@@ -37,5 +37,3 @@ scrun -s SERIAL            # choose a device
 
 ## License
 MIT
-
-README_END
