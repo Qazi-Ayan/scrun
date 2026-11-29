@@ -13,12 +13,14 @@ Run an Android app on a `scrcpy` virtual display, picked from a list of the apps
 ### From the `.deb` (Debian / Ubuntu / Linux Mint)
 
 ```bash
-git clone [https://github.com/Qazi-Ayan/scrun.git](https://github.com/Qazi-Ayan/scrun.git)
+git clone https://github.com/Qazi-Ayan/scrun.git
 cd scrun
 ./build-deb.sh
 sudo apt install ./scrun_1.0.0_all.deb
+```
 
 ### Manual
+
 ```bash
 git clone https://github.com/Qazi-Ayan/scrun.git
 cd scrun
