@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+VERSION="1.0.0"
+RES="1920x1080"
+SERIAL=""
+QUERY=""
+
+show_help() {
+    cat <<EOF
+Usage: scrun [OPTIONS] [APP_QUERY]
+
+Run an Android app on a scrcpy virtual display.
+
+Options:
+  -s, --serial <SERIAL>   Target a specific ADB device
+  -r, --res <WxH>         Virtual display resolution (default: 1920x1080)
+  -h, --help              Show this help and exit
+  -v, --version           Show version and exit
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -s|--serial)
+            [[ $# -ge 2 ]] || { echo "Error: $1 needs a value." >&2; exit 1; }
+            SERIAL="$2"; shift 2 ;;
+        -r|--res)
+            [[ $# -ge 2 ]] || { echo "Error: $1 needs a value." >&2; exit 1; }
+            RES="$2"; shift 2 ;;
+        -h|--help) show_help; exit 0 ;;
+        -v|--version) echo "scrun v$VERSION"; exit 0 ;;
+        -*) echo "Error: Unknown option '$1'. Use --help." >&2; exit 1 ;;
+        *) QUERY="$1"; shift ;;
+    esac
+done
+
+for cmd in adb scrcpy; do
+    command -v "$cmd" >/dev/null 2>&1 || { echo "Error: '$cmd' not found." >&2; exit 1; }
+done
+
+# 1. Device selection
+if [[ -z "$SERIAL" ]]; then
+    devices=$(adb devices -l | awk '$2=="device"')
+    [[ -n "$devices" ]] || { echo "Error: No ADB device connected." >&2; exit 1; }
+    count=$(wc -l <<< "$devices" | tr -d ' ')
+    if [[ "$count" -eq 1 ]]; then
+        selected="$devices"
+    elif command -v fzf >/dev/null 2>&1; then
+        selected=$(fzf --height=10 --prompt="Select Device > " <<< "$devices" || true)
+    else
+        nl -w2 -s'. ' <<< "$devices"
+        read -rp "Select device (1-$count): " dev
+        until [[ "$dev" =~ ^[0-9]+$ ]] && [[ "$dev" -ge 1 ]] && [[ "$dev" -le "$count" ]]; do
+            read -rp "Enter a number between 1 and $count: " dev
+        done
+        selected=$(sed -n "${dev}p" <<< "$devices")
+    fi
+    [[ -n "${selected:-}" ]] || exit 0
+    SERIAL="${selected%%[[:space:]]*}"
+fi
+
+# 2. App selection
+packages=$(adb -s "$SERIAL" shell pm list packages | sed 's/^package://' | tr -d '\r' | sort)
+[[ -n "$packages" ]] || { echo "Error: no packages from $SERIAL." >&2; exit 1; }
+
+if command -v fzf >/dev/null 2>&1; then
+    final=$(fzf --height=15 --query="$QUERY" --select-1 --prompt="Launch App > " <<< "$packages" || true)
+else
+    [[ -n "$QUERY" ]] || read -rp "App name to search: " QUERY
+    matches=$(grep -iF -- "$QUERY" <<< "$packages" || true)
+    [[ -n "$matches" ]] || { echo "No match for '$QUERY'." >&2; exit 1; }
+    n_matches=$(wc -l <<< "$matches" | tr -d ' ')
+    if [[ "$n_matches" -gt 1 ]]; then
+        nl -w2 -s'. ' <<< "$matches"
+        read -rp "Select app (1-$n_matches): " n
+        until [[ "$n" =~ ^[0-9]+$ ]] && [[ "$n" -ge 1 ]] && [[ "$n" -le "$n_matches" ]]; do
+            read -rp "Enter a number between 1 and $n_matches: " n
+        done
+        final=$(sed -n "${n}p" <<< "$matches")
+    else
+        final="$matches"
+    fi
+fi
+[[ -n "${final:-}" ]] || exit 0
+
+# 3. Launch
+echo "Launching '$final' on '$SERIAL' ($RES)..."
+exec scrcpy -s "$SERIAL" --new-display="$RES" --start-app="$final"

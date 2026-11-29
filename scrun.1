@@ -1,0 +1,33 @@
+.TH SCRUN 1 "November 2026" "scrun 1.0.0" "User Commands"
+.SH NAME
+scrun \- run Android apps on a scrcpy virtual display
+.SH SYNOPSIS
+.B scrun
+[\fIOPTIONS\fR] [\fIAPP_QUERY\fR]
+.SH DESCRIPTION
+.B scrun
+lists the apps installed on a connected Android device and opens the one you
+choose on a virtual display using scrcpy and adb.
+.SH OPTIONS
+.TP
+.BR \-s ", " \-\-serial " " \fISERIAL\fR
+Use this ADB device serial.
+.TP
+.BR \-r ", " \-\-res " " \fIWxH\fR
+Virtual display size (default: 1920x1080).
+.TP
+.BR \-h ", " \-\-help
+Show help and exit.
+.TP
+.BR \-v ", " \-\-version
+Show version and exit.
+.SH EXAMPLES
+.B scrun
+.br
+.B scrun youtube
+.br
+.B scrun \-r 1280x720 settings
+.SH SEE ALSO
+.BR scrcpy (1),
+.BR adb (1),
+.BR fzf (1)
